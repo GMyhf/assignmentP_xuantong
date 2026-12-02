@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>化学数值实验室</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="home">
+  <main class="home-main">
+    <header class="home-header">
+      <p class="eyebrow">计算机基础与算法 · 化学专题</p>
+      <h1>化学数值实验室</h1>
+      <p class="subtitle">一个化学结论依赖哪些假设？先复现基准实验，再改变读数误差、峰的可见性或组分相互作用，观察判断如何改变。</p>
+    </header>
+    <nav class="experiments" aria-label="选择一个实验">
+      <article class="experiment">
+        <div class="preview" aria-hidden="true">
+          <svg viewBox="0 0 280 136"><title>串联反应中三种物质的浓度变化示意</title>
+            <path class="axis" d="M19 12V117H258"/>
+            <g fill="none" stroke-width="2.8"><path id="kin-a" stroke="#176558"/><path id="kin-b" stroke="#c87936"/><path id="kin-c" stroke="#444e83"/></g>
+            <g font-size="11"><text x="23" y="11">A</text><text x="98" y="39">B</text><text x="249" y="21">C</text><text x="255" y="131">t</text></g>
+          </svg>
+        </div>
+        <div class="experiment-copy"><p class="eyebrow">反应动力学</p><h2>慢的是哪一步？</h2>
+          <p>产物 C 的曲线同时符合两种速率顺序。如果仪器在低浓度时误差更大，什么时候补测 A 最能区分它们？</p>
+          <div class="actions"><a href="kinetics/index.html">基准实验</a><a class="go" href="kinetics/index.html?case=compare">比较取样时刻 →</a></div></div>
+      </article>
+      <article class="experiment">
+        <div class="preview spectrum" aria-hidden="true">
+          <svg viewBox="0 0 280 136"><title>两种具有四类碳环境的候选结构简式</title>
+            <g font-size="17" text-anchor="middle"><text x="140" y="48">CH₃CH₂<tspan fill="#915127" font-weight="700">CH</tspan>(CH₃)CH₂CH₃</text>
+            <text x="140" y="95">(CH₃)₃<tspan fill="#915127" font-weight="700">C</tspan>CH₂CH₃</text></g>
+            <path d="M65 65H215" stroke="#cfc8b8" stroke-dasharray="2 4"/>
+          </svg>
+        </div>
+        <div class="experiment-copy"><p class="eyebrow">有机谱学</p><h2>四个峰，几个结构？</h2>
+          <p>先用峰数筛选碳骨架，再看一个三峰样品。如果可能漏掉一个弱季碳峰，还能给出唯一结构吗？</p>
+          <div class="actions"><a href="spectroscopy/index.html">基准实验</a><a class="go" href="spectroscopy/index.html?case=compare">检验漏峰假设 →</a></div></div>
+      </article>
+      <article class="experiment">
+        <div class="preview phase" aria-hidden="true">
+          <svg viewBox="0 0 280 136"><title>对称正规溶液混合自由能与公切线示意</title>
+            <path class="axis" d="M18 12V117H258"/>
+            <path id="phase-g" fill="none" stroke="#655283" stroke-width="2.8"/>
+            <path id="phase-tie" fill="none" stroke="#ae6a2f" stroke-width="2" stroke-dasharray="5 3"/>
+            <g font-size="11"><text x="23" y="13">ΔG</text><text x="252" y="131">x</text></g>
+          </svg>
+        </div>
+        <div class="experiment-copy"><p class="eyebrow">化学热力学</p><h2>溶液何时会分相？</h2>
+          <p>从自由能找出两相共存组成。改变相互作用对组成的依赖，观察公切线怎样倾斜、临界组成怎样移动。</p>
+          <div class="actions"><a href="thermodynamics/index.html">基准实验</a><a class="go" href="thermodynamics/index.html?case=compare">比较两种相图 →</a></div></div>
+      </article>
+    </nav>
+    <p class="home-foot">三个实验均可离线运行。模型、数据来源、复现步骤和测试说明见各项目的 README。</p>
+  </main>
+  <script src="overview.js"></script>
+</body>
+</html>

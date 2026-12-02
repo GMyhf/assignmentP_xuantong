@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>碳谱能确定哪个结构？ · 有机谱学</title>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .evidence {display:flex;flex-wrap:wrap;align-items:end;gap:1rem}.evidence label {display:grid;gap:.35rem}
+    .panel {margin-bottom:1rem}.structures {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:1rem}
+    .molecule {border:1px solid var(--line);padding:1rem;border-radius:6px}.molecule svg {display:block;width:100%;height:140px}
+    .molecule p {font-size:.9rem}
+    .observation-model {margin:.95rem 0 .4rem;display:flex;gap:.55rem;align-items:baseline}.observation-model input{width:1rem;height:1rem;flex:none;accent-color:var(--accent)}
+    .molecule .weak-peak {color:#815217;font-weight:600}.match-summary{font-weight:600}.table-wrap {overflow-x:auto} .structure-state {color:var(--accent);font-weight:600}
+  </style>
+</head>
+<body><main>
+  <a class="back-link" href="../index.html">← 化学数值实验室</a>
+  <header><p class="eyebrow">有机谱学</p><h1>碳谱能确定哪个结构？</h1>
+    <p class="subtitle">给出分子式和已测得的信号数，从烷烃碳骨架中筛选未知物，再决定下一次要做哪种谱。</p></header>
+  <section class="panel"><h2>已获得的谱学证据</h2>
+    <div class="evidence">
+      <label>分子式<select id="carbon-count"><option value="4">C₄H₁₀</option><option value="5">C₅H₁₂</option><option value="6" selected>C₆H₁₄</option></select></label>
+      <label>¹³C 总峰数<select id="peaks"></select></label>
+      <label>DEPT-90 峰数<select id="dept90"></select></label>
+      <label>DEPT-135 正峰<select id="positive"></select></label>
+      <label>DEPT-135 负峰<select id="negative"></select></label>
+      <button id="clear" type="button">清除证据</button><button id="example" type="button">载入六碳四峰</button><button id="compare" type="button">比较六碳三峰</button>
+    </div>
+    <label class="observation-model"><input id="missing-quaternary" type="checkbox" aria-describedby="model-note">宽带 ¹³C 谱可能漏检一个弱季碳信号</label>
+    <p id="model-note" class="note">勾选后，有季碳的骨架可与完整峰数或少一个峰的读数相容。传统 DEPT-90 只显示 CH，DEPT-135 中 CH 与 CH₃ 为正、CH₂ 为负。两种 DEPT 均按完整检出处理。未测与零峰分别记录。</p>
+    <aside id="hexane-reference" hidden><h3>正己烷的实测三峰</h3><p>Fulmer 等在 THF-d₈ 中测得正己烷的 ¹³C{¹H} 化学位移为 14.22（C1、C6）、23.33（C2、C5）和 32.34（C3、C4）ppm，恰好验证碳骨架上的三组等价碳。本页用三个峰的计数筛选候选。漏检季碳的假设仅用于另一个候选 2,2-二甲基丁烷。<a href="https://doi.org/10.1021/om100106e">Fulmer 等，2010，表 2</a></p></aside></section>
+  <section class="panel"><h2 id="result" aria-live="polite"></h2><p id="match-summary" class="match-summary" aria-live="polite"></p><p>图中每个圆代表一个碳。字母相同的碳属于同一环境，对应一个理想碳谱信号。</p><div id="structures" class="structures"></div></section>
+  <section class="panel"><h2>下一次测什么？</h2><div id="recommendation"></div></section>
+  <section class="panel"><h2>逐项核对候选</h2><div class="table-wrap"><table>
+    <thead><tr><th>构造异构体</th><th>¹³C</th><th>DEPT-90</th><th>135 正 / 负</th><th>与当前证据的关系</th></tr></thead><tbody id="all"></tbody>
+  </table></div></section>
+  <details><summary>适用条件与算法</summary><p>范围为 C₄～C₆ 无环烷烃，采用非手性环境、快速构象交换及不同信号互不重叠的假设。默认所有样品峰可检出。弱季碳情景用于考察一个峰可能漏检时的结论，不估计漏检概率。程序逐个接入碳原子生成树，用有根树的规范编码识别等价碳，再按全部可能实验结果给候选分组。</p></details>
+  <noscript>请启用 JavaScript 以运行结构枚举和谱学筛选。</noscript>
+</main><script src="core.js"></script><script src="app.js"></script></body></html>

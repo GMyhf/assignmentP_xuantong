@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>二元溶液的相分离 · 化学实验室</title>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .th-title {margin-bottom:.35rem}
+    .th-wrap {max-width:1200px;margin:auto;padding:clamp(16px,4vw,48px)}
+    .th-tuning, .th-plots {display:grid;gap:1rem}
+    .th-tuning {grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+    .th-plots {grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start}
+    .th-card {border:1px solid #cfdad7;border-radius:12px;background:#fff;padding:1.1rem;margin:1rem 0}
+    .th-tuning label {display:block;font-weight:600;margin-bottom:.4rem}
+    .th-tuning input[type=number] {width:100%;box-sizing:border-box}
+    .th-tuning input[type=range] {width:100%;margin:.6rem 0 .2rem;accent-color:#007c70}
+    .th-presets {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
+    .th-plots figure {margin:0;min-width:0}
+    .th-plots h2 {margin-top:0}
+    .th-plots svg {width:100%;height:auto;display:block;background:#fbfcfa;border-radius:8px}
+    .th-plots figcaption,.th-help {font-size:.88rem;color:#415450;margin-top:.5rem}
+    .th-result {display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.7rem;margin-top:1rem}
+    .th-result dt {font-size:.82rem;color:#415450}.th-result dd {margin:.3rem 0;font-weight:650}
+    .th-result div {border-left:2px solid #a5c3b9;padding-left:.7rem}
+    #phase-status {color:#005c55}#input-error {color:#993320}
+  </style>
+</head>
+<body><main class="th-wrap">
+  <nav><a class="back-link" href="../index.html">← 返回项目首页</a></nav>
+  <header><h1 class="th-title">二元溶液的相分离</h1>
+  <p class="subtitle">在给定温度下，两组分会均匀混合，还是分成两相？比较均相自由能和公切线，再从相图读出两相组成。</p></header>
+  <section class="th-card" aria-labelledby="input-title">
+    <h2 id="input-title">模型参数</h2>
+    <div class="th-tuning">
+      <div><label for="temperature">温度 T（K）</label><input id="temperature" type="number" min="100" max="1200" step="any" value="450"><input id="temperature-slider" type="range" min="100" max="1200" step="1" value="450" aria-label="调节温度"></div>
+      <div><label for="interaction">相互作用参数 Ω（kJ/mol）</label><input id="interaction" type="number" min="4" max="14" step="any" value="10"><input id="interaction-slider" type="range" min="4" max="14" step="0.05" value="10" aria-label="调节相互作用参数"></div>
+      <div><label for="composition">B 的总摩尔分数 x</label><input id="composition" type="number" min="0" max="1" step="any" value="0.4"><input id="composition-slider" type="range" min="0" max="1" step="0.001" value="0.4" aria-label="调节总摩尔分数"></div>
+      <div><label for="asymmetry">非对称参数 L/Ω</label><input id="asymmetry" type="number" min="-0.2" max="0.2" step="any" value="0"><input id="asymmetry-slider" type="range" min="-0.2" max="0.2" step="0.005" value="0" aria-label="调节非对称参数"></div>
+    </div>
+    <div class="th-presets">
+      <button type="button" id="preset-low">低温两相</button><button type="button" id="preset-meta">亚稳组成</button><button type="button" id="preset-critical">定位临界点</button><button type="button" id="preset-high">升至临界点以上</button>
+      <button type="button" id="preset-asymmetric">非对称溶液（+0.18）</button><button type="button" id="preset-symmetric">对称溶液（归零）</button>
+    </div>
+    <p id="input-error" role="alert" hidden></p>
+  </section>
+  <section class="th-card" aria-labelledby="phase-status">
+    <h2 id="phase-status" aria-live="polite">相态</h2><p id="explanation"></p>
+    <dl class="th-result" id="metrics"></dl>
+  </section>
+  <div class="th-plots">
+    <figure class="th-card"><h2>混合自由能</h2><svg viewBox="0 0 520 330" id="free-chart" role="img" aria-label="组成与摩尔混合自由能，含均相自由能、下凸包和公切线"></svg>
+    <figcaption>蓝线为均相自由能，灰色点线为采样点的下凸包，橙色线段为精化的公切线。菱形为当前均相，空心圆为同组成的平衡状态。</figcaption></figure>
+    <figure class="th-card"><h2>温度–组成相图</h2><svg viewBox="0 0 520 330" id="phase-chart" role="img" aria-label="二元溶液温度组成图，含共存线、失稳线、临界点和当前组成"></svg>
+    <figcaption>绿色实线为共存线，蓝色虚线为失稳线，黑点为临界点。菱形为当前状态；在两相区，水平线两端给出平衡组成。</figcaption></figure>
+  </div>
+  <details class="th-card"><summary>模型与读图方法</summary>
+    <p>固定压力下，均相摩尔混合自由能为 ΔG = RT[x ln x + (1−x) ln(1−x)] + x(1−x)[Ω + L(2x−1)]。x 是 B 的摩尔分数，R 取 8.314462618 J/(mol·K)。L/Ω 为零时，曲线关于 x = 0.5 对称；改变符号相当于交换 A、B。</p>
+    <p>低温时，下凸包的跨越线段表示分相后的最低自由能。选择“非对称溶液”可以观察倾斜的公切线、偏移的两相组成与临界点。公切线斜率等于两切点处的曲线斜率；失稳线由二阶导数为零独立计算。</p>
+    <p>两相区内，β 相占总物质的量的比例为 (x−xα)/(xβ−xα)。边界处其中一相的比例降为零。临界点处两相组成合并。</p>
+  </details>
+  <noscript>请启用 JavaScript 以计算相态并绘图。</noscript>
+</main>
+<script src="core.js"></script><script src="app.js"></script>
+</body></html>

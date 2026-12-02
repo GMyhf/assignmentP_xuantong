@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>慢的是哪一步？ · 反应动力学实验</title>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .kinetics .panel { margin: 1rem 0; }
+    .kinetics label { display: grid; gap: .28rem; font-size: .94rem; }
+    .kinetics input { width: 8.2rem; }
+    .kinetics .grid .panel { margin: 0; }
+    .kinetics .controls { margin: 1rem 0 .35rem; }
+    .kinetics .plot { width: 100%; height: 235px; display: block; }
+    .legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .86rem; }
+    .legend span { display: inline-flex; align-items: center; gap: .35rem; }
+    .legend i { width: 1.6rem; border-top: 3px solid #156555; }
+    .legend .dashed { border-top: 3px dashed #91451c; }
+    .legend .dot { width: .55rem; height: .55rem; background: #313d57; border: none; border-radius: 50%; }
+    .kinetics details { margin: .85rem 0; }
+    .kinetics summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+    .scroll-table { max-height: 18rem; overflow: auto; }
+    #measurement { border-left: 3px solid var(--accent); padding: .5rem .85rem; margin: 1rem 0 0; background: #edf3ed; }
+    @media(max-width: 500px) { .kinetics input { width: 100%; } .kinetics label { width: 46%; } }
+  </style>
+</head>
+<body class="kinetics"><main>
+  <a class="back-link" href="../index.html">← 化学数值实验室</a>
+  <header>
+    <p class="eyebrow">反应动力学</p>
+    <h1>慢的是哪一步？</h1>
+    <p class="subtitle">初始只有 A，两步不可逆一级反应依次生成 B 和 C。先只测产物 C，再安排一次对反应物 A 的补测，尝试给两个速率常数找到各自的位置。</p>
+  </header>
+  <section class="panel">
+    <h2>生成产物观测</h2>
+    <p>设定模拟实验的真实速率。初始 A 的浓度归一为 1，在观测窗口内等间隔测量 C 共 25 次。σ 是仪器的基线噪声，以初始浓度的百分比表示。</p>
+    <form id="settings" class="controls">
+      <label>A → B · k₁ (min⁻¹)<input id="k1" type="number" value="1.00" min=".05" max="2" step=".05" required></label>
+      <label>B → C · k₂ (min⁻¹)<input id="k2" type="number" value=".10" min=".05" max="2" step=".05" required></label>
+      <label>观测窗口 (min)<input id="duration" type="number" value="15" min="1" max="60" step="1" required></label>
+      <label>仪器噪声模型<select id="noise-model"><option value="constant">恒定绝对噪声</option><option value="low">低浓度额外噪声</option></select></label>
+      <label>基线噪声 σ (%)<input id="sigma" type="number" value="0" min="0" max="20" step=".1" required></label>
+      <label>随机种子<input id="seed" type="number" value="2026" min="0" max="4294967295" step="1" required></label>
+      <button type="submit">生成数据并拟合</button>
+    </form>
+    <p class="note" id="status" aria-live="polite"></p>
+  </section>
+  <div class="grid">
+    <section class="panel">
+      <h2>只测 C 的拟合</h2>
+      <p id="fit-description"></p>
+      <canvas class="plot" id="product-plot" role="img" aria-label="产物 C 的模拟读数和两种速率顺序的拟合曲线。数值见下方表格。"></canvas>
+      <div class="legend"><span><i></i>候选一</span><span><i class="dashed"></i>候选二</span><span><i class="dot"></i>C 的读数</span></div>
+      <details><summary id="candidate-summary">查看候选参数</summary>
+        <p class="note">从 0.05 到 2.00 min⁻¹ 按 0.05 步长搜索全部 1,600 种有序组合。按所选噪声模型的高斯似然排序，保留与最优组合的 −2 对数似然差不超过 4 的组合。σ 为零时保留数值上并列的最小残差解。表内误差为原始浓度尺度上的均方根误差。</p>
+        <div class="scroll-table"><table><thead><tr><th>k₁ (min⁻¹)</th><th>k₂ (min⁻¹)</th><th>均方根误差</th></tr></thead><tbody id="candidates"></tbody></table></div>
+      </details>
+      <details><summary>查看 C 的模拟读数</summary>
+        <div class="scroll-table"><table><thead><tr><th>时间 (min)</th><th>C 的读数 / [A]₀</th><th>最优拟合值 / [A]₀</th></tr></thead><tbody id="observations"></tbody></table></div>
+      </details>
+    </section>
+    <section class="panel">
+      <h2>再测一次 A</h2>
+      <p id="design-description"></p>
+      <canvas class="plot" id="reactant-plot" role="img" aria-label="两种速率顺序预测的剩余 A 浓度，竖线标出建议取样时刻。数值见下方结果。"></canvas>
+      <div class="legend"><span><i></i>A · 第一步较快</span><span><i class="dashed"></i>A · 第一步较慢</span></div>
+      <button id="measure" type="button" style="margin-top:1rem">在建议时刻补测 A</button>
+      <div id="measurement" role="status" hidden><p id="reading-result"></p><span id="joint-result"></span></div>
+    </section>
+  </div>
+  <section class="panel" aria-labelledby="compare-heading">
+    <h2 id="compare-heading">读数误差怎样改变最佳取样时刻？</h2>
+    <p>固定从 C 拟合得到的同一对速率。每种仪器都选取区分指标最大的时刻，指标为两条 A 预测之差除以 √(s快² + s慢²)。表中列出相应的预测均值和一个标准差。</p>
+    <p class="note" id="compare-note"></p>
+    <div class="scroll-table"><table><thead><tr><th>噪声假设</th><th>取样 (min)</th><th>第一步快 · A / [A]₀</th><th>第一步慢 · A / [A]₀</th><th>区分指标</th></tr></thead><tbody id="comparison"></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h2>怎样检验结论</h2>
+    <p>先用默认的无噪声条件比较两组速率顺序，再把噪声设为 3% 重新拟合。要重现一次判断失败的例子，可设置 k₁ = 0.60、k₂ = 0.45、窗口 15 min、σ = 5%、种子 3，比较只看原先两个候选与全网格联合拟合的结论。</p>
+    <details><summary>模型假设与推导</summary>
+      <p>两步反应均为一级、等体积、封闭的 1∶1 转化。以初始 A 归一后，A(t) = exp(−k₁t)，C(t) = 1 − [k₂ exp(−k₁t) − k₁ exp(−k₂t)] / (k₂ − k₁)。交换 k₁ 和 k₂ 后，C(t) 保持不变。两步同速 k 时，C(t) = 1 − (1 + kt) exp(−kt)。</p>
+      <p>给定一对不同速率，在恒定绝对噪声下，A 预测差的峰顶时间为 ln(k快/k慢)/(k快−k慢)。低浓度额外噪声模型假设 s(μ) = σ√[1 + 9(1−μ)⁴]，其中 μ 是归一化理论浓度，两项表示独立基线噪声及低浓度附加噪声。这是可切换的教学仪器假设，未按某台真实仪器标定。用相同的 s 生成观测并计算高斯似然。区分指标仅用于比较两条候选预测，不代表正确识别的概率。</p>
+      <p>观测数据由模拟器产生，可随种子复现。可接受参数表覆盖整个指定网格；补测建议只针对拟合最佳的那对速率，不同噪声下可能出现其他解释。<a href="https://peverati.github.io/pchem1/new/14_Kinetics.html#consecutive-reactions">串联一级反应的动力学推导</a></p>
+    </details>
+  </section>
+  <noscript>运行实验需要启用浏览器的 JavaScript。</noscript>
+</main>
+<script src="core.js"></script><script src="app.js"></script>
+</body></html>
