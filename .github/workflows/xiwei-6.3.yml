@@ -1,0 +1,40 @@
+name: xiwei-6.3
+
+on:
+  push:
+  pull_request:
+
+defaults:
+  run:
+    working-directory: yhf大作业/6.3
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+      # portable.html、report.html 由脚本生成，改了源码忘记重新打包时在这里报错
+      - run: node tools/pack.cjs --check
+      - run: node tools/report.cjs --check
+      - run: node tools/replay.cjs
+      - run: node tools/compare.cjs ..
+      - run: python3 tools/independent.py
+
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        entry: ["", "--single"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node tools/browser-check.cjs ${{ matrix.entry }}
