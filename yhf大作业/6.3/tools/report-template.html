@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>析微 · 化学推断实验室 | 项目报告 6.3</title>
+<style>
+  :root{--blue:#314abd;--ink:#172541;--gray:#52617a;--line:#d7dfea;--pale:#f0f4fd;--font:"Microsoft YaHei","PingFang SC",Arial,sans-serif}
+  *{box-sizing:border-box}
+  body{background:#edf0f6;color:var(--ink);margin:0;font:15px/1.65 var(--font)}
+  h1,h2,p,figure,blockquote,ul{margin:0}
+  [hidden]{display:none!important}
+  a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+  .setup{max-width:210mm;margin:20px auto;padding:22px 30px;background:white;border-radius:15px}
+  .setup summary{font-size:19px;font-weight:700;cursor:pointer}
+  .setup p{color:#53617a;font-size:13px;margin:12px 0}
+  .editor{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+  .wide{grid-column:1/-1}
+  label{display:grid;gap:4px;font-size:13px}
+  input,textarea,button{font:inherit;border:1px solid var(--line);border-radius:7px;padding:8px 11px;color:var(--ink)}
+  button{background:white;cursor:pointer;font-weight:600;font-size:14px}
+  #print{background:var(--blue);color:white;border-color:var(--blue)}
+  .buttons{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:15px}
+  #status{font-size:12px;color:#296059}
+  #status[data-state=over]{color:#ab4529}
+  .paper{position:relative;width:210mm;height:296.8mm;margin:20px auto;background:white;
+    padding:13mm 17mm 15mm;box-shadow:0 3px 20px #1d304015;break-after:page;overflow:hidden}
+  .paper:last-child{break-after:auto}
+  header,footer{display:flex;justify-content:space-between;align-items:center;color:#596780;font-size:12px;letter-spacing:.04em}
+  header{padding-bottom:13px;border-bottom:1px solid #b7c5dd;font-weight:600}
+  .wordmark{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px;font-weight:700}
+  .wordmark::before{content:"";width:13px;height:13px;border-radius:50%;border:4px solid #3046b6;background:#c3ef81}
+  .wordmark i{height:13px;border-left:1px solid #b7c5d5}
+  footer{position:absolute;bottom:11mm;left:17mm;right:17mm;padding-top:13px;border-top:1px solid var(--line);font:12px "Consolas",monospace}
+  footer b{font-weight:500;color:#253579}
+  .copy{margin-top:22px;font-size:15.2px;line-height:1.76;overflow-wrap:anywhere}
+  .copy>*+*{margin-top:13px}
+  .copy>h2{margin-top:18px}
+  .copy>h2+*{margin-top:7px}
+  h1{font-size:29px;line-height:1.4;letter-spacing:-.04em;font-weight:750}
+  h2{font-size:18px;line-height:1.5;letter-spacing:-.02em}
+  strong{color:#273d91;font-weight:700}
+  blockquote{background:#eff4ff;border-left:4px solid #5164d2;padding:11px 16px;color:#253969;line-height:1.7;font-size:14.4px}
+  figure{break-inside:avoid;text-align:center}
+  figure img{display:block;border-radius:11px;width:auto;max-width:100%;max-height:360px;margin:0 auto;background:#f3f5f8}
+  figcaption{color:#4e617f;font-size:12.2px;line-height:1.55;text-align:center;margin-top:8px}
+  table{width:100%;border-collapse:collapse;font-size:13.8px;line-height:1.55}
+  th,td{padding:7px 10px;border-bottom:1px solid #dfe5ee;text-align:left}
+  th{font-weight:600;color:#243761;background:#e9eff9}
+  th:first-child,td:first-child{white-space:nowrap}
+  #identity{font-weight:500;font-size:13px;color:var(--gray);line-height:1.7;border-left:3px solid #7893e6;padding-left:12px}
+  #identity a{word-break:break-all}
+  #work-extra{color:var(--blue);font-size:14px}
+  .p1 h1{font-size:39px}
+  .p1 .copy>p:first-of-type{font-size:17px;line-height:1.8}
+  .p1 figure img{max-height:345px}
+  .quantum figure img{max-height:345px}
+  .quantum .copy{font-size:15px;line-height:1.72}
+  .quantum table td:not(:first-child){font-variant-numeric:tabular-nums}
+  .q-page-7 li+li{margin-top:7px}
+  .p1 #identity:not([hidden])~figure img{max-height:320px}
+  .p2 blockquote,.p4 blockquote{font-family:Cambria,"Times New Roman",var(--font);font-size:17px}
+  .p3 figure img,.p5 figure img{max-height:386px}
+  .p6 table{font-size:13.4px}
+  .p6 table td:nth-child(2){width:46%}
+  .p6 figure img{max-height:228px}
+  .p7 .copy{font-size:14.5px}
+  .p7 ul{padding-left:19px;font-size:13.6px}
+  .p7 li{margin-bottom:5px}
+  .p7 td:first-child{font:14px Consolas,monospace}
+  .paper.tight .copy{font-size:14.5px;line-height:1.65;margin-top:18px}
+  .paper.tight .copy>*+*{margin-top:9px}
+  .paper.tight .copy>h2{margin-top:14px}
+  .paper.tight figure img{max-height:323px}
+  .paper.tight .copy td,.paper.tight .copy th{padding-block:5px}
+  .paper.tight.p7 .copy{font-size:14px}
+  .paper.tight.p7 li{margin-bottom:2px}
+  @media screen and (max-width:810px){
+    .setup{margin:8px;padding:15px}.editor{grid-template-columns:1fr}
+    .paper{width:calc(100% - 16px);height:auto;overflow:visible;margin:12px auto;padding:22px}
+    footer{position:static;margin-top:20px}.copy{font-size:14px}h1,.p1 h1{font-size:24px}
+    .copy table{font-size:12px}.copy table td,.copy table th{padding:5px;white-space:normal}.p7 td:first-child{font-size:12px}
+  }
+  @page{size:A4;margin:0}
+  @media print{
+    body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .setup{display:none}
+    .paper{margin:0;box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<details class="setup" open>
+  <summary>报告信息与导出</summary>
+  <p>这里可以填写自己的实际信息，空白内容不会出现在正文中。信息只在本页使用，关闭后不保留。填写一次即可导出对应的报告源文档和项目 README，并用打印窗口另存为 PDF。纸型选 A4，缩放 100%，关闭浏览器页眉页脚。</p>
+  <div class="editor">
+    <label>姓名<input id="student" maxlength="40"></label>
+    <label>院系<input id="school" maxlength="50"></label>
+    <label>项目仓库链接<input id="repo" type="url" maxlength="150"></label>
+    <label>提交对应的 Git commit 或标签<input id="revision" maxlength="60"></label>
+    <label class="wide">本人实际承担的分析、修改与验证<textarea maxlength="180" rows="3" id="personal"></textarea></label>
+  </div>
+  <div class="buttons">
+    <button type="button" id="print">打印 / 另存 PDF</button>
+    <button type="button" id="source">导出报告 Markdown</button>
+    <button type="button" id="readme">导出项目 README</button>
+    <span role="status" id="status"></span>
+  </div>
+</details>
+<main><!--PAGES--></main>
+<script>
+"use strict";
+const original=/*SOURCE*/null;
+const readmeSource=/*README*/null;
+const byId=id=>document.getElementById(id);
+const fields=()=>["student","school","repo","revision","personal"].map(k=>byId(k).value.trim());
+function edit() {
+  const [student,school,repo,revision,personal]=fields();
+  const identity=byId("identity");
+  const info=[student,school,revision&&"提交版本 "+revision].filter(Boolean);
+  identity.textContent=info.join("　·　");
+  if (repo) {
+    if (info.length) identity.append(document.createElement("br"));
+    const el=document.createElement(/^https?:\/\//i.test(repo)?"a":"span");
+    if (el.tagName==="A") {el.href=repo;el.rel="noreferrer";el.target="_blank";}
+    el.textContent=repo; identity.append(el);
+  }
+  identity.hidden=!identity.textContent;
+  byId("work-extra").hidden=!personal;
+  byId("work-extra").textContent=personal?"本人完成的工作　"+personal:"";
+  layout();
+}
+function layout() {
+  const status=byId("status");
+  const mobile=matchMedia("screen and (max-width:810px)").matches;
+  const warnings=[];
+  document.querySelectorAll(".paper").forEach((p,i)=>{
+    const items=p.querySelector(".copy").children;
+    const last=[...items].reverse().find(item=>!item.hidden);
+    const gap=()=>p.querySelector("footer").getBoundingClientRect().top-last.getBoundingClientRect().bottom;
+    p.classList.remove("tight");
+    if (!mobile && gap()<10) p.classList.add("tight");
+    if (!mobile && gap()<6) warnings.push(i+1);
+  });
+  status.dataset.state=warnings.length?"over":"ok";
+  status.textContent=warnings.length?"请缩短第 "+warnings.join("、")+" 页的补充信息。":mobile?"打印前请核对 A4 预览。":"共 "+document.querySelectorAll(".paper").length+" 页，正文在页边距内。";
+}
+byId("print").onclick=()=>{edit();if (byId("status").dataset.state==="ok") window.print();};
+function downloadMarkdown(name,text) {
+  const link=document.createElement("a");
+  link.download=name;
+  link.href=URL.createObjectURL(new Blob([text],{type:"text/markdown;charset=utf-8"}));
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+}
+function customise(original) {
+  const clean=v=>v.replace(/[<>\\\[\]*_`#]/g,x=>"\\"+x).replace(/\n+/g," ");
+  const [name,school,repo,version,personal]=fields().map(clean);
+  const meta=[name,school,version&&"提交版本 "+version].filter(Boolean).join("　·　");
+  const url=byId("repo").value.trim();
+  const repoLink=/^https?:\/\/[^\s<>]+$/i.test(url)?"<"+url+">":repo;
+  const caption=[meta,repoLink].filter(Boolean).join("\n\n");
+  let text=caption?original.replace("\n\n",()=>"\n\n"+caption+"\n\n"):original;
+  if (personal) text+="\n\n本人完成的工作　"+personal;
+  return text;
+}
+byId("readme").onclick=()=>downloadMarkdown("README.md",customise(readmeSource).trimEnd()+"\n");
+byId("source").onclick=()=>{
+  let text=customise(original);
+  const refs=[];
+  const imgs=document.querySelectorAll("figure img");
+  text=text.replace(/!\[([^\]]+)\]\(figures\/[a-z-]+\.png\)/g,(match,description)=>{
+    const n=refs.length;
+    refs.push("[fig"+n+"]: "+imgs[n].src);
+    return "!["+description+"][fig"+n+"]";
+  });
+  downloadMarkdown("XiweiLab-6.3.md",text+"\n\n"+refs.join("\n")+"\n");
+};
+document.querySelectorAll("input,textarea").forEach(el=>el.oninput=edit);
+window.addEventListener("resize",layout);
+window.addEventListener("beforeprint",layout);
+window.addEventListener("load",edit);
+document.fonts.ready.then(edit);
+</script>
+</body>
+</html>
