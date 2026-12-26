@@ -170,6 +170,36 @@ const Kinetics = (() => {
     return {worst,rmse,badPoint,badTrend,decrease,residuals};
   }
 
+  // Rates in imported data need not lie on the 0.05 grid. Refine the best grid
+  // pair of each order in log space, and report how much −2 ln L still drops.
+  // A drop above the display cutoff means the grid optimum itself is outside
+  // the tolerance region of the continuous fit.
+  function offGrid(rows, product, extra, sigma, mode) {
+    if (!(sigma > 0)) return null;
+    const readings = product.map(r => ({ ...r, channel: "C" })).concat(extra);
+    const score = (k1, k2) => readings.reduce((sum, { t, channel, observed }) =>
+      sum + loss(observed, predict(k1, k2, t, channel), sigma, mode), 0) / sigma ** 2;
+    const starts = [rows.find(r => r.k1 >= r.k2), rows.find(r => r.k1 <= r.k2)];
+    const low = Math.log(0.001), high = Math.log(50);
+    let best = null;
+    for (const start of starts) {
+      let x = Math.log(start.k1), y = Math.log(start.k2), value = score(start.k1, start.k2);
+      for (let step = 0.4; step > 1e-5;) {
+        let next = null;
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+          const u = Math.min(high, Math.max(low, x + i * step)), v = Math.min(high, Math.max(low, y + j * step));
+          const s = score(Math.exp(u), Math.exp(v));
+          if (s < (next?.s ?? value) - 1e-9) next = { u, v, s };
+        }
+        if (next) { x = next.u; y = next.v; value = next.s; }
+        else step /= 2;
+      }
+      if (!best || value < best.value) best = { k1: Math.exp(x), k2: Math.exp(y), value };
+    }
+    const drop = score(rows[0].k1, rows[0].k2) - best.value;
+    return { k1: best.k1, k2: best.k2, drop, beyond: drop > 4 };
+  }
+
   function optimalTime(slow, fast, duration) {
     if (slow <= 0 || fast < slow || duration <= 0 || ![slow, fast, duration].every(Number.isFinite)) {
       throw new RangeError("时间或速率范围无效。");
@@ -243,7 +273,7 @@ const Kinetics = (() => {
   }
 
   return { concentrations, noiseScale, design, simulate, fitProduct, refitWithA, optimalTime, sampleA,
-    separation, predict, updateFit, measure, assess };
+    separation, predict, updateFit, measure, assess, offGrid };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Kinetics;

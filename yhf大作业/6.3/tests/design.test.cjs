@@ -143,6 +143,23 @@ test("very few compatible pairs can coexist with strong evidence against the mod
   const goodData=Readings.parse(Readings.example).data;
   const regular=K.assess({k1:1,k2:.1},goodData,[],.01,"constant");
   assert.ok(!regular.badTrend&&!regular.badPoint);
+
+  // Imported rates between grid points must be flagged, not silently snapped.
+  const k1=.93,k2=.325,sigma=.01;
+  const near93=K.simulate(k1,k2,15,25,sigma,3);
+  const extra=[{t:2,channel:"A",observed:K.predict(k1,k2,2,"A")}];
+  const fit=K.updateFit(K.fitProduct(near93,sigma),extra,sigma);
+  // No accepted pair is within one grid step of the truth, and the residual check stays quiet.
+  assert.ok(!fit.accepted.some(r=>Math.abs(r.k1-k1)<.05&&Math.abs(r.k2-k2)<.05));
+  const quiet=K.assess(fit.best,near93,extra,sigma,"constant");
+  assert.ok(!quiet.badPoint&&!quiet.badTrend);
+  const grid=K.offGrid(fit.rows,near93,extra,sigma,"constant");
+  assert.ok(grid.beyond);
+  near(grid.k1,k1,.05);
+  near(grid.k2,k2,.01);
+  const g=K.offGrid(K.updateFit(K.fitProduct(goodData,.01),[],.01).rows,goodData,[],.01,"constant");
+  assert.ok(g.drop>=0&&!g.beyond);
+  assert.equal(K.offGrid(fit.rows,near93,extra,0,"constant"),null);
 });
 test("same-time C replicates are not a temporal decrease; a later product drop is detected",()=>{
   const list=[{t:1,observed:.4},{t:1,observed:.1},{t:3,observed:.8}];

@@ -1028,6 +1028,36 @@ const Kinetics = (() => {
     return {worst,rmse,badPoint,badTrend,decrease,residuals};
   }
 
+  // Rates in imported data need not lie on the 0.05 grid. Refine the best grid
+  // pair of each order in log space, and report how much −2 ln L still drops.
+  // A drop above the display cutoff means the grid optimum itself is outside
+  // the tolerance region of the continuous fit.
+  function offGrid(rows, product, extra, sigma, mode) {
+    if (!(sigma > 0)) return null;
+    const readings = product.map(r => ({ ...r, channel: "C" })).concat(extra);
+    const score = (k1, k2) => readings.reduce((sum, { t, channel, observed }) =>
+      sum + loss(observed, predict(k1, k2, t, channel), sigma, mode), 0) / sigma ** 2;
+    const starts = [rows.find(r => r.k1 >= r.k2), rows.find(r => r.k1 <= r.k2)];
+    const low = Math.log(0.001), high = Math.log(50);
+    let best = null;
+    for (const start of starts) {
+      let x = Math.log(start.k1), y = Math.log(start.k2), value = score(start.k1, start.k2);
+      for (let step = 0.4; step > 1e-5;) {
+        let next = null;
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+          const u = Math.min(high, Math.max(low, x + i * step)), v = Math.min(high, Math.max(low, y + j * step));
+          const s = score(Math.exp(u), Math.exp(v));
+          if (s < (next?.s ?? value) - 1e-9) next = { u, v, s };
+        }
+        if (next) { x = next.u; y = next.v; value = next.s; }
+        else step /= 2;
+      }
+      if (!best || value < best.value) best = { k1: Math.exp(x), k2: Math.exp(y), value };
+    }
+    const drop = score(rows[0].k1, rows[0].k2) - best.value;
+    return { k1: best.k1, k2: best.k2, drop, beyond: drop > 4 };
+  }
+
   function optimalTime(slow, fast, duration) {
     if (slow <= 0 || fast < slow || duration <= 0 || ![slow, fast, duration].every(Number.isFinite)) {
       throw new RangeError("时间或速率范围无效。");
@@ -1101,7 +1131,7 @@ const Kinetics = (() => {
   }
 
   return { concentrations, noiseScale, design, simulate, fitProduct, refitWithA, optimalTime, sampleA,
-    separation, predict, updateFit, measure, assess };
+    separation, predict, updateFit, measure, assess, offGrid };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Kinetics;
@@ -4045,6 +4075,8 @@ const KineticsLab = (() => {
   function refit(recommend = false) {
     fit = K.updateFit(base, allReadings(), state.sigma);
     diagnosis = K.assess(fit.best,data,allReadings(),state.sigma,state.mode);
+    // Simulated rates always lie on the grid. Only imported data need this check.
+    diagnosis.grid = state.source ? K.offGrid(fit.rows,data,allReadings(),state.sigma,state.mode) : null;
     computePlan(recommend);
     renderEvidence();
     showView();
@@ -4220,9 +4252,9 @@ const KineticsLab = (() => {
   }
   function renderEvidence() {
     const { order } = fit;
-    const {badPoint,badTrend,rmse}=diagnosis;
+    const {rmse}=diagnosis;
     const warning=id("fit-alert");
-    warning.hidden=!(badPoint||badTrend);
+    warning.hidden=!flagged();
     const issue=diagnosticText();
     warning.innerHTML=warning.hidden?"":`<div>${icon("tip",20)}<b>先检查模型与读数</b></div><p>${issue} 这里只比较给定模型内的候选，候选少也可能拟合很差。</p>`;
     const {k1,k2}=fit.best;
@@ -4336,13 +4368,19 @@ const KineticsLab = (() => {
       } catch (err) { error(err.message); }
     };
   }
+  const flagged = () => diagnosis.badPoint || diagnosis.badTrend || !!diagnosis.grid?.beyond;
   function diagnosticText() {
-    const {badPoint,badTrend,worst,decrease}=diagnosis;
+    const {badPoint,badTrend,worst,decrease,grid}=diagnosis;
     if (badTrend) return `C 从 ${compact(decrease.from,5)} 到 ${compact(decrease.to,5)} min 下降了 ${fixed(100*decrease.drop,2)} 个百分点，超过设定噪声下的筛查阈值。不可逆串联模型要求 d[C]/dt = k₂[B] ≥ 0。`;
+    const productOnly=!allReadings().some(r=>r.channel!=="C");
+    const continuous=!grid ? "" : productOnly ? `速率 ${compact(grid.k1,4)}、${compact(grid.k2,4)} min⁻¹（可交换）` :
+      `k₁ = ${compact(grid.k1,4)}、k₂ = ${compact(grid.k2,4)} min⁻¹`;
+    const coarse=grid?.beyond ? `不限于网格时，${continuous} 的 −2 ln L 比网格最优低 ${fixed(grid.drop,1)}，超过显示容差 4。实际速率可能落在 0.05 的格点之间，或超出 0.05 至 2.00 的范围，候选数与权重不宜直接采用。` : "";
     if (badPoint) {
       const deviation=state.sigma===0 ? "与无噪声预测不一致" : `偏离预测 ${fixed(Math.abs(worst.z),1)} 个标准差`;
-      return `${compact(worst.t,5)} min 的 ${worst.channel} 读数${deviation}。请检查单位、误差设定和速率网格范围。`;
+      return `${compact(worst.t,5)} min 的 ${worst.channel} 读数${deviation}。请检查单位、误差设定和速率网格范围。${coarse}`;
     }
+    if (coarse) return coarse;
     return "本次没有读数触发偏差提示。";
   }
   function rawDialog() {
@@ -4380,7 +4418,7 @@ const KineticsLab = (() => {
     <li>估计全部速率。比较一次补测能使有序速率对的不确定性平均减少多少，单位为 bit。把所有参数的预测分布按网格权重混合，计算混合熵减去条件熵。</li></ol>
     <p>后两项把预测读数按 1/64 量化成 65 档，两端合并尾部。搜索 121 个等距时刻及双曲线推荐点，若有并列优先靠近该点。拟合使用原始读数。该建议依赖网格、先验与噪声模型。</p>
     <h3>少量候选也可能全部不合适</h3>
-    <p>“反例 · 产物减少”是构造的教学读数。任一绝对残差超过预计标准差的 4 倍，或先后两次 C 读数的下降超过两点差值标准差上界的 4 倍，页面就提示复核。无噪声时用 10⁻⁷ 的数值阈值。这里只做异常筛查，未作多重检验校正。参数超出网格、误差估计偏小、模型不合适都可能触发提示。</p>
+    <p>“反例 · 产物减少”是构造的教学读数。任一绝对残差超过预计标准差的 4 倍，或先后两次 C 读数的下降超过两点差值标准差上界的 4 倍，页面就提示复核。无噪声时用 10⁻⁷ 的数值阈值。导入数据时，另从网格最优出发连续优化两个速率，若 −2 ln L 还能再降 4 以上，也会提示。这里只做异常筛查，未作多重检验校正。参数超出网格、误差估计偏小、模型不合适都可能触发提示。</p>
     <p><a href="https://peverati.github.io/pchem1/14_Kinetics.html#consecutive-reactions" target="_blank" rel="noreferrer">串联反应的解析推导 ↗</a></p>`;
   function summary() {
     const { t, channel, mode, sigma } = state;
@@ -4389,7 +4427,7 @@ const KineticsLab = (() => {
     return {
       title:"串联反应 · " + (presets[state.key]?.[0] || (state.source ? "导入读数" : "自定义条件")),
       headline: `${base.accepted.length} → ${fit.accepted.length} 组相容速率`,
-      result: orderDescription() + (diagnosis.badPoint||diagnosis.badTrend ? diagnosticText() : ""),
+      result: orderDescription() + (flagged() ? diagnosticText() : ""),
       facts:[
         ["观测",s + "，" + data.length + " 个 C 读数"],
         ["仪器",(mode === "low" ? "低浓度附加误差" : "恒定绝对噪声") + "，σ = " + pct(sigma,2)],
