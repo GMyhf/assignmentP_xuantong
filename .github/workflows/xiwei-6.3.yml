@@ -30,6 +30,7 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         entry: ["", "--single"]
     steps:
@@ -37,4 +38,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      # Ubuntu 24.04 默认限制非特权用户命名空间，Chrome 沙箱会因此无法启动
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: node tools/browser-check.cjs ${{ matrix.entry }}
